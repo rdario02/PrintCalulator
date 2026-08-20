@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de precios · Impresión 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14171a;
+    --bg-soft:#191d22;
+    --panel:#1e2328;
+    --panel-border:#2b3138;
+    --ink:#ecedee;
+    --ink-muted:#8b939b;
+    --ink-dim:#5c646c;
+    --filament:#ff6a2a;
+    --filament-dim:#5a3320;
+    --electric:#45d6c7;
+    --margin:#f2c94c;
+    --paper:#efeadd;
+    --paper-ink:#2a2823;
+    --paper-muted:#8a8272;
+    --radius:10px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 12% 8%, rgba(255,106,42,0.07), transparent 40%),
+      radial-gradient(circle at 88% 82%, rgba(69,214,199,0.06), transparent 45%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .page{
+    max-width:1120px;
+    margin:0 auto;
+    padding:44px 24px 80px;
+  }
+
+  header.top{
+    margin-bottom:34px;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--filament);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:14px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:18px;height:2px;
+    background:var(--filament);
+    display:inline-block;
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:clamp(28px, 4vw, 40px);
+    font-weight:700;
+    margin:0 0 10px;
+    letter-spacing:-0.01em;
+  }
+  h1 span{ color: var(--filament); }
+  .lead{
+    color:var(--ink-muted);
+    font-size:15px;
+    max-width:560px;
+    line-height:1.55;
+    margin:0;
+  }
+
+  .layout{
+    display:grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap:28px;
+    align-items:start;
+  }
+
+  /* ---- form panel ---- */
+  .form-panel{
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+    order:2;
+  }
+  fieldset{
+    border:1px solid var(--panel-border);
+    background:var(--panel);
+    border-radius:var(--radius);
+    padding:20px 20px 8px;
+    margin:0;
+  }
+  legend{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:0.02em;
+    padding:0 8px;
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  legend .dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--accent, var(--filament));
+    display:inline-block;
+  }
+  fieldset.material legend .dot{ background:var(--filament);}
+  fieldset.print legend .dot{ background:var(--ink-muted);}
+  fieldset.energy legend .dot{ background:var(--electric);}
+  fieldset.extra legend .dot{ background:var(--ink-muted);}
+  fieldset.margin-fs legend .dot{ background:var(--margin);}
+
+  .grid2{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px 16px;
+    padding-bottom:16px;
+  }
+  .field{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .field.full{ grid-column: 1 / -1; }
+  label{
+    font-size:12.5px;
+    color:var(--ink-muted);
+    display:flex;
+    justify-content:space-between;
+    gap:8px;
+  }
+  label .hint{
+    color:var(--ink-dim);
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+  }
+  .input-wrap{
+    position:relative;
+    display:flex;
+    align-items:center;
+  }
+  .input-wrap .prefix{
+    position:absolute;
+    left:12px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:var(--ink-dim);
+    pointer-events:none;
+  }
+  .input-wrap .suffix{
+    position:absolute;
+    right:12px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--ink-dim);
+    pointer-events:none;
+  }
+  input[type="number"]{
+    width:100%;
+    background:var(--bg-soft);
+    border:1px solid var(--panel-border);
+    color:var(--ink);
+    font-family:'JetBrains Mono', monospace;
+    font-size:14.5px;
+    padding:10px 12px;
+    border-radius:7px;
+    outline:none;
+    transition:border-color .15s ease, box-shadow .15s ease;
+    -moz-appearance:textfield;
+  }
+  input[type="number"].has-prefix{ padding-left:26px; }
+  input[type="number"].has-suffix{ padding-right:38px; }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button{
+    -webkit-appearance:none; margin:0;
+  }
+  input[type="number"]:focus{
+    border-color:var(--filament);
+    box-shadow:0 0 0 3px rgba(255,106,42,0.15);
+  }
+
+  .checkbox-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:14px 0 18px;
+    font-size:13px;
+    color:var(--ink-muted);
+  }
+  .checkbox-row input{ accent-color:var(--filament); width:15px; height:15px; }
+
+  /* ---- receipt panel ---- */
+  .receipt-panel{
+    order:1;
+    position:sticky;
+    top:24px;
+  }
+  .receipt{
+    background:var(--paper);
+    color:var(--paper-ink);
+    border-radius:2px;
+    padding:26px 24px 4px;
+    font-family:'JetBrains Mono', monospace;
+    box-shadow:0 20px 40px -20px rgba(0,0,0,0.6), 0 2px 0 rgba(0,0,0,0.15);
+    position:relative;
+  }
+  .receipt::before,
+  .receipt::after{
+    content:"";
+    display:block;
+    height:12px;
+    margin:0 -24px;
+    background-image: radial-gradient(circle at 6px 6px, var(--bg) 6px, transparent 6.5px);
+    background-size: 12px 12px;
+    background-position: 0 0;
+  }
+  .receipt::before{ margin-bottom:14px; background-position:0 -6px; }
+  .receipt::after{ margin-top:10px; background-position:0 6px; }
+
+  .r-brand{
+    text-align:center;
+    margin-bottom:4px;
+  }
+  .r-brand .r-title{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:0.03em;
+    text-transform:uppercase;
+  }
+  .r-brand .r-sub{
+    font-size:10.5px;
+    color:var(--paper-muted);
+    letter-spacing:0.08em;
+    margin-top:2px;
+  }
+
+  .r-rule{
+    border:none;
+    border-top:1.5px dashed rgba(42,40,35,0.35);
+    margin:14px 0;
+  }
+
+  .r-line{
+    display:flex;
+    justify-content:space-between;
+    font-size:12.5px;
+    padding:4px 0;
+    gap:10px;
+    transition:background-color .4s ease;
+  }
+  .r-line .r-label{
+    color:var(--paper-ink);
+    opacity:0.85;
+  }
+  .r-line .r-val{
+    font-weight:500;
+    white-space:nowrap;
+  }
+  .r-line.flash{ background-color: rgba(255,106,42,0.18); }
+
+  .r-total{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding:14px 0 6px;
+  }
+  .r-total .r-label{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:13px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+  }
+  .r-total .r-val{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:26px;
+    font-weight:700;
+    color:#a13f10;
+  }
+
+  .r-batch{
+    text-align:right;
+    font-size:11px;
+    color:var(--paper-muted);
+    padding-bottom:8px;
+  }
+
+  .r-footer{
+    text-align:center;
+    font-size:10px;
+    color:var(--paper-muted);
+    letter-spacing:0.06em;
+    padding:10px 0 18px;
+  }
+
+  .r-note{
+    margin-top:14px;
+    font-family:'Inter', sans-serif;
+    font-size:11.5px;
+    color:var(--ink-dim);
+    line-height:1.5;
+  }
+
+  @media (max-width: 860px){
+    .layout{ grid-template-columns:1fr; }
+    .receipt-panel{ position:static; margin-bottom:8px; }
+    .grid2{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <div class="eyebrow">Santa Cruz · Bolivia</div>
+    <h1>Calculadora de precios para <span>impresión 3D</span></h1>
+    <p class="lead">Coloca el peso de filamento y las horas de impresión de tu pieza. La calculadora arma el ticket de costos al instante: material, luz, desgaste de impresora y tu margen.</p>
+  </header>
+
+  <div class="layout">
+
+    <!-- RECEIPT -->
+    <div class="receipt-panel">
+      <div class="receipt" id="receipt">
+        <div class="r-brand">
+          <div class="r-title">Ticket de costo</div>
+          <div class="r-sub">Impresión 3D · FDM</div>
+        </div>
+        <hr class="r-rule">
+
+        <div class="r-line"><span class="r-label">Filamento (<span id="rw-w">50</span> g)</span><span class="r-val" id="v-material">Bs 0.00</span></div>
+        <div class="r-line"><span class="r-label">Energía (<span id="rw-kwh">0.00</span> kWh)</span><span class="r-val" id="v-energia">Bs 0.00</span></div>
+        <div class="r-line"><span class="r-label">Desgaste impresora</span><span class="r-val" id="v-desgaste">Bs 0.00</span></div>
+        <div class="r-line"><span class="r-label">Mano de obra</span><span class="r-val" id="v-mano">Bs 0.00</span></div>
+        <div class="r-line"><span class="r-label">Post-proceso</span><span class="r-val" id="v-post">Bs 0.00</span></div>
+
+        <hr class="r-rule">
+        <div class="r-line"><span class="r-label">Subtotal costos</span><span class="r-val" id="v-subtotal">Bs 0.00</span></div>
+        <div class="r-line"><span class="r-label">Margen (<span id="rw-margin">40</span>%)</span><span class="r-val" id="v-margen">Bs 0.00</span></div>
+        <div class="r-line" id="row-iva" style="display:none;"><span class="r-label">IVA (13%)</span><span class="r-val" id="v-iva">Bs 0.00</span></div>
+
+        <hr class="r-rule">
+        <div class="r-total">
+          <span class="r-label">Precio sugerido</span>
+          <span class="r-val" id="v-total">Bs 0.00</span>
+        </div>
+        <div class="r-batch" id="row-batch" style="display:none;">Lote de <span id="v-qty">1</span> pzas · total <span id="v-batchtotal">Bs 0.00</span></div>
+
+        <hr class="r-rule">
+        <div class="r-footer">GRACIAS POR IMPRIMIR ★ CONSERVE ESTE TICKET</div>
+      </div>
+
+      <p class="r-note">La tarifa de luz varía según tu categoría y rango de consumo en la factura de CRE (aprox. Bs 0.76 a Bs 1.48 por kWh). Ajusta el valor según tu boleta.</p>
+    </div>
+
+    <!-- FORM -->
+    <div class="form-panel">
+
+      <fieldset class="material">
+        <legend><span class="dot"></span> Material</legend>
+        <div class="grid2">
+          <div class="field">
+            <label>Precio del filamento <span class="hint">Bs / kg</span></label>
+            <div class="input-wrap">
+              <span class="prefix">Bs</span>
+              <input type="number" id="filamentPrice" class="has-prefix" value="130" min="0" step="1">
+            </div>
+          </div>
+          <div class="field">
+            <label>Peso de la pieza <span class="hint">gramos</span></label>
+            <div class="input-wrap">
+              <input type="number" id="pieceWeight" class="has-suffix" value="50" min="0" step="1">
+              <span class="suffix">g</span>
+            </div>
+          </div>
+          <div class="field full">
+            <label>Merma / fallos / purga <span class="hint">% extra sobre el peso</span></label>
+            <div class="input-wrap">
+              <input type="number" id="waste" class="has-suffix" value="10" min="0" step="1">
+              <span class="suffix">%</span>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="print">
+        <legend><span class="dot"></span> Impresión</legend>
+        <div class="grid2">
+          <div class="field">
+            <label>Horas de impresión</label>
+            <div class="input-wrap">
+              <input type="number" id="printHours" class="has-suffix" value="3" min="0" step="0.5">
+              <span class="suffix">h</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Minutos adicionales</label>
+            <div class="input-wrap">
+              <input type="number" id="printMinutes" class="has-suffix" value="0" min="0" max="59" step="1">
+              <span class="suffix">min</span>
+            </div>
+          </div>
+          <div class="field full">
+            <label>Consumo de la impresora <span class="hint">ver etiqueta de la fuente</span></label>
+            <div class="input-wrap">
+              <input type="number" id="printerWatts" class="has-suffix" value="150" min="0" step="10">
+              <span class="suffix">W</span>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="energy">
+        <legend><span class="dot"></span> Energía eléctrica</legend>
+        <div class="grid2">
+          <div class="field full">
+            <label>Precio de la luz <span class="hint">según tu factura</span></label>
+            <div class="input-wrap">
+              <span class="prefix">Bs</span>
+              <input type="number" id="electricityPrice" class="has-prefix has-suffix" value="0.87" min="0" step="0.01">
+              <span class="suffix">/kWh</span>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="extra">
+        <legend><span class="dot"></span> Costos adicionales</legend>
+        <div class="grid2">
+          <div class="field">
+            <label>Desgaste de impresora <span class="hint">Bs/hora</span></label>
+            <div class="input-wrap">
+              <span class="prefix">Bs</span>
+              <input type="number" id="printerWear" class="has-prefix" value="1.5" min="0" step="0.5">
+            </div>
+          </div>
+          <div class="field">
+            <label>Mano de obra / diseño <span class="hint">monto fijo</span></label>
+            <div class="input-wrap">
+              <span class="prefix">Bs</span>
+              <input type="number" id="laborCost" class="has-prefix" value="5" min="0" step="1">
+            </div>
+          </div>
+          <div class="field full">
+            <label>Post-proceso <span class="hint">lijado, pintura, pegado — monto fijo</span></label>
+            <div class="input-wrap">
+              <span class="prefix">Bs</span>
+              <input type="number" id="postProcess" class="has-prefix" value="0" min="0" step="1">
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="margin-fs">
+        <legend><span class="dot"></span> Precio de venta</legend>
+        <div class="grid2">
+          <div class="field">
+            <label>Margen de ganancia <span class="hint">sobre el costo</span></label>
+            <div class="input-wrap">
+              <input type="number" id="marginPct" class="has-suffix" value="40" min="0" step="5">
+              <span class="suffix">%</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Cantidad de piezas <span class="hint">para el lote</span></label>
+            <div class="input-wrap">
+              <input type="number" id="quantity" value="1" min="1" step="1">
+            </div>
+          </div>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="includeIVA">
+          <label for="includeIVA" style="display:inline;">Incluir IVA (13%) en el precio final</label>
+        </div>
+      </fieldset>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+
+  const inputs = ['filamentPrice','pieceWeight','waste','printHours','printMinutes',
+    'printerWatts','electricityPrice','printerWear','laborCost','postProcess',
+    'marginPct','quantity'];
+
+  function num(id){
+    const v = parseFloat($(id).value);
+    return isNaN(v) ? 0 : v;
+  }
+
+  function fmt(n){
+    const parts = n.toFixed(2).split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return 'Bs ' + parts.join('.');
+  }
+
+  function flash(el){
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+    setTimeout(()=>el.classList.remove('flash'), 400);
+  }
+
+  function setVal(id, text, flashLine){
+    const el = $(id);
+    if(el.textContent !== text){
+      el.textContent = text;
+      if(flashLine) flash(flashLine);
+    }
+  }
+
+  function calc(){
+    const filamentPrice = num('filamentPrice');
+    const pieceWeight = num('pieceWeight');
+    const waste = num('waste');
+    const printHours = num('printHours');
+    const printMinutes = num('printMinutes');
+    const printerWatts = num('printerWatts');
+    const electricityPrice = num('electricityPrice');
+    const printerWear = num('printerWear');
+    const laborCost = num('laborCost');
+    const postProcess = num('postProcess');
+    const marginPct = num('marginPct');
+    const quantity = Math.max(1, Math.round(num('quantity')) || 1);
+    const includeIVA = $('includeIVA').checked;
+
+    const weightWithWaste = pieceWeight * (1 + waste/100);
+    const costMaterial = (filamentPrice/1000) * weightWithWaste;
+
+    const totalHours = printHours + (printMinutes/60);
+    const kwh = (printerWatts/1000) * totalHours;
+    const costEnergy = kwh * electricityPrice;
+
+    const costWear = printerWear * totalHours;
+    const costLabor = laborCost;
+    const costPost = postProcess;
+
+    const subtotal = costMaterial + costEnergy + costWear + costLabor + costPost;
+    const margin = subtotal * (marginPct/100);
+    const beforeTax = subtotal + margin;
+    const iva = includeIVA ? beforeTax * 0.13 : 0;
+    const total = beforeTax + iva;
+
+    setVal('v-material', fmt(costMaterial), $('v-material').closest('.r-line'));
+    setVal('v-energia', fmt(costEnergy), $('v-energia').closest('.r-line'));
+    setVal('v-desgaste', fmt(costWear), $('v-desgaste').closest('.r-line'));
+    setVal('v-mano', fmt(costLabor), $('v-mano').closest('.r-line'));
+    setVal('v-post', fmt(costPost), $('v-post').closest('.r-line'));
+    setVal('v-subtotal', fmt(subtotal), $('v-subtotal').closest('.r-line'));
+    setVal('v-margen', fmt(margin), $('v-margen').closest('.r-line'));
+
+    $('row-iva').style.display = includeIVA ? 'flex' : 'none';
+    if(includeIVA) setVal('v-iva', fmt(iva), $('v-iva').closest('.r-line'));
+
+    $('v-total').textContent = fmt(total);
+    $('rw-w').textContent = weightWithWaste.toFixed(1);
+    $('rw-kwh').textContent = kwh.toFixed(2);
+    $('rw-margin').textContent = marginPct.toFixed(0);
+
+    if(quantity > 1){
+      $('row-batch').style.display = 'block';
+      $('v-qty').textContent = quantity;
+      $('v-batchtotal').textContent = fmt(total * quantity);
+    } else {
+      $('row-batch').style.display = 'none';
+    }
+  }
+
+  inputs.forEach(id => $(id).addEventListener('input', calc));
+  $('includeIVA').addEventListener('change', calc);
+
+  calc();
+})();
+</script>
+
+</body>
+</html>
